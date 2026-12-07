@@ -3,7 +3,8 @@
 This service ships a full observability stack mirroring `llm-gateway` / `llm-rag-pipeline`:
 **metrics** (Prometheus), **traces** (Tempo), **logs** (Loki), visualised in **Grafana**.
 
-## <span style="color:hsl(184,80%,58%)">1. Start the stack</span>
+<a id="1-start-the-stack"></a>
+## <span style="color:hsl(184,80%,58%)">1. <a name="h-01-start-the-stack"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/01-start-the-stack.svg" height="36" align="middle" alt="Start the stack"></a></span>
 
 ```bash
 docker compose up -d
@@ -13,7 +14,8 @@ This starts Postgres, Redis, RedisInsight, Prometheus, Grafana, Tempo and Loki.
 The chat application itself runs on the **host** (port `8082`, context path `/ai`), so Prometheus
 scrapes it at `host.docker.internal:8082/ai/actuator/prometheus` (see `observability/prometheus.yml`).
 
-## <span style="color:hsl(321,80%,58%)">2. Run the app</span>
+<a id="2-run-the-app"></a>
+## <span style="color:hsl(321,80%,58%)">2. <a name="h-02-run-the-app"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/02-run-the-app.svg" height="36" align="middle" alt="Run the app"></a></span>
 
 ```bash
 export OPENAI_API_KEY=sk-...
@@ -21,7 +23,8 @@ export STABILITYAI_API_KEY=sk-...     # only needed for image generation
 ./mvnw spring-boot:run
 ```
 
-## <span style="color:hsl(99,80%,58%)">3. Endpoints</span>
+<a id="3-endpoints"></a>
+## <span style="color:hsl(99,80%,58%)">3. <a name="h-03-endpoints"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/03-endpoints.svg" height="36" align="middle" alt="Endpoints"></a></span>
 
 | What              | URL                                          |
 |-------------------|----------------------------------------------|
@@ -32,7 +35,8 @@ export STABILITYAI_API_KEY=sk-...     # only needed for image generation
 | Tempo (traces)    | queried via Grafana                          |
 | Loki (logs)       | queried via Grafana                          |
 
-## <span style="color:hsl(236,80%,58%)">4. Grafana</span>
+<a id="4-grafana"></a>
+## <span style="color:hsl(236,80%,58%)">4. <a name="h-04-grafana"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/04-grafana.svg" height="36" align="middle" alt="Grafana"></a></span>
 
 Datasources (Prometheus, Tempo, Loki) and the **LLM Chat** dashboard are auto-provisioned from
 `observability/grafana/provisioning/`. Open Grafana → Dashboards → *LLM Chat* folder. The starter
@@ -42,13 +46,15 @@ dashboard includes:
 - HTTP error rate (4xx/5xx)
 - JVM heap usage, process CPU and live threads
 
-## <span style="color:hsl(14,80%,58%)">5. Tracing & log correlation</span>
+<a id="5-tracing--log-correlation"></a>
+## <span style="color:hsl(14,80%,58%)">5. <a name="h-05-tracing-log-correlation"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/05-tracing-log-correlation.svg" height="36" align="middle" alt="Tracing &amp; log correlation"></a></span>
 
 `management.tracing.sampling.probability=1.0` samples every request and exports spans to Tempo over
 OTLP (`http://localhost:4318`). JSON logs (`logs/llm-chat.json`) carry `traceId`/`spanId`, and the
 Loki datasource is configured with a derived field so you can jump **log → trace** in Grafana.
 
-## <span style="color:hsl(151,80%,58%)">Tuning</span>
+<a id="tuning"></a>
+## <span style="color:hsl(151,80%,58%)"><a name="h-00-tuning"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/00-tuning.svg" height="36" align="middle" alt="Tuning"></a></span>
 
 - Reduce trace volume in production by lowering `management.tracing.sampling.probability`.
 - Point `OTEL_EXPORTER_OTLP_ENDPOINT` at a remote collector if not using the local Tempo.

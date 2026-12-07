@@ -2,7 +2,8 @@
 
 <img src="image/langchain4j-logo.png" alt="logo" width="80"/>
 
-## <span style="color:hsl(94,80%,58%)">Table of contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(94,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
 1. 🗺️ [Component Architecture](#-component-architecture)
 2. 🚪 [Architecture — AiServices Proxy Pattern](#-architecture--aiservices-proxy-pattern)
@@ -41,7 +42,8 @@ the original Spring AI project for infra continuity, not a library reference).
 > [`llm-rag-pipeline`](https://github.com/himnay/llm-rag/tree/main/llm-rag-pipeline) (ingestion + retrieval). This repo follows the same
 > security, observability and project conventions as those two.
 
-## <span style="color:hsl(231,80%,58%)">🗺️ Component Architecture</span>
+<a id="-component-architecture"></a>
+## <span style="color:hsl(231,80%,58%)">🗺️ <a name="h-00-component-architecture"><img src="images/icons/heading/README/00-component-architecture.svg" height="36" align="middle" alt="Component Architecture"></a></span>
 
 Each module is an independently deployable Spring Boot process (own port, own `application.yml`,
 own Postgres database); nothing is shared at runtime except the Postgres instance and Redis
@@ -126,7 +128,8 @@ rather than duplicating chat logic; and both `llm-chat-agent` and `llm-image` fo
 `Backend` strategy layer between the gateway path and the direct-OpenAI-via-LangChain4j path,
 selected by `app.gateway.enabled` at startup — never per-request.
 
-## <span style="color:hsl(9,80%,58%)">🚪 Architecture — AiServices Proxy Pattern</span>
+<a id="-architecture--aiservices-proxy-pattern"></a>
+## <span style="color:hsl(9,80%,58%)">🚪 <a name="h-00-architecture-aiservices-proxy-pattern"><img src="images/icons/heading/README/00-architecture-aiservices-proxy-pattern.svg" height="36" align="middle" alt="Architecture — AiServices Proxy Pattern"></a></span>
 
 LangChain4j's `AiServices` turns a plain Java interface into a fully wired LLM client at construction time. The annotations below are the primary contract between the interface declaration and the framework:
 
@@ -253,7 +256,8 @@ Two details this sequence makes concrete:
 
 ---
 
-## <span style="color:hsl(284,80%,58%)">🛠️ Technology Stack</span>
+<a id="-technology-stack"></a>
+## <span style="color:hsl(284,80%,58%)">🛠️ <a name="h-00-technology-stack"><img src="images/icons/heading/README/00-technology-stack.svg" height="36" align="middle" alt="Technology Stack"></a></span>
 
 <ul>
 
@@ -267,7 +271,8 @@ Two details this sequence makes concrete:
 
 </ul>
 
-## <span style="color:hsl(61,80%,50%)">🏗️ Layout</span>
+<a id="-layout"></a>
+## <span style="color:hsl(61,80%,50%)">🏗️ <a name="h-00-layout"><img src="images/icons/heading/README/00-layout.svg" height="36" align="middle" alt="Layout"></a></span>
 
 Each module is a self-contained Spring Boot app under `com.org.llm.*`; the package name repeats
 across modules but they never share a classpath at runtime.
@@ -300,7 +305,8 @@ across modules but they never share a classpath at runtime.
 
 </ul>
 
-## <span style="color:hsl(199,80%,58%)">🚀 Getting Started</span>
+<a id="-getting-started"></a>
+## <span style="color:hsl(199,80%,58%)">🚀 <a name="h-00-getting-started"><img src="images/icons/heading/README/00-getting-started.svg" height="36" align="middle" alt="Getting Started"></a></span>
 
 ### <span style="color:hsl(336,80%,58%)">1. Start infrastructure</span>
 
@@ -330,7 +336,8 @@ with OpenAI Dall-E using the same `OPENAI_API_KEY`.)
 Or build/test the whole reactor from the root: `./mvnw verify`. Each module serves under context
 path **`/ai`** on its own port (e.g. http://localhost:8082/ai).
 
-## <span style="color:hsl(29,80%,58%)">🔑 Authentication</span>
+<a id="-authentication"></a>
+## <span style="color:hsl(29,80%,58%)">🔑 <a name="h-00-authentication"><img src="images/icons/heading/README/00-authentication.svg" height="36" align="middle" alt="Authentication"></a></span>
 
 <ul>
 
@@ -372,7 +379,8 @@ echo "X-API-Key: $raw"
 
 </ul>
 
-## <span style="color:hsl(166,80%,58%)">🔐 Prompt Injection Security</span>
+<a id="-prompt-injection-security"></a>
+## <span style="color:hsl(166,80%,58%)">🔐 <a name="h-00-prompt-injection-security"><img src="images/icons/heading/README/00-prompt-injection-security.svg" height="36" align="middle" alt="Prompt Injection Security"></a></span>
 
 ### <span style="color:hsl(304,80%,58%)">LangChain4j InputGuardrail (`BlockedPhraseGuardrail`)</span>
 
@@ -428,7 +436,8 @@ added here specifically to exercise LangChain4j's built-in capability.
 
 ---
 
-## <span style="color:hsl(219,80%,58%)">🔀 Routing through llm-gateway</span>
+<a id="-routing-through-llm-gateway"></a>
+## <span style="color:hsl(219,80%,58%)">🔀 <a name="h-00-routing-through-llm-gateway"><img src="images/icons/heading/README/00-routing-through-llm-gateway.svg" height="36" align="middle" alt="Routing through llm-gateway"></a></span>
 
 <ul>
 
@@ -460,7 +469,8 @@ added here specifically to exercise LangChain4j's built-in capability.
 
 </ul>
 
-## <span style="color:hsl(356,80%,58%)">📡 Endpoints</span>
+<a id="-endpoints"></a>
+## <span style="color:hsl(356,80%,58%)">📡 <a name="h-00-endpoints"><img src="images/icons/heading/README/00-endpoints.svg" height="36" align="middle" alt="Endpoints"></a></span>
 
 ### <span style="color:hsl(134,80%,58%)">`llm-chat-agent` (port 8082, under `/ai`)</span>
 
@@ -501,7 +511,8 @@ added here specifically to exercise LangChain4j's built-in capability.
 | POST   | `/api/v1/playground/summarize` | Plain-text summarization, parameterized length |
 | POST   | `/api/v1/playground/moderate`  | Standalone moderation check (no chat involved) |
 
-## <span style="color:hsl(324,80%,58%)">📊 Observability</span>
+<a id="-observability"></a>
+## <span style="color:hsl(324,80%,58%)">📊 <a name="h-00-observability"><img src="images/icons/heading/README/00-observability.svg" height="36" align="middle" alt="Observability"></a></span>
 
 See [`PROMETHEUS_GRAFANA_SETUP.md`](./PROMETHEUS_GRAFANA_SETUP.md). Health at
 `/ai/actuator/health`, Prometheus scrape at `/ai/actuator/prometheus`, Grafana at
@@ -525,7 +536,8 @@ http://localhost:3000 (admin/admin) with the auto-provisioned **LLM Chat** dashb
 
 </ul>
 
-## <span style="color:hsl(239,80%,58%)">🧱 Configuration</span>
+<a id="-configuration"></a>
+## <span style="color:hsl(239,80%,58%)">🧱 <a name="h-00-configuration"><img src="images/icons/heading/README/00-configuration.svg" height="36" align="middle" alt="Configuration"></a></span>
 
 <ul>
 
@@ -536,7 +548,8 @@ http://localhost:3000 (admin/admin) with the auto-provisioned **LLM Chat** dashb
 
 </ul>
 
-## <span style="color:hsl(16,80%,58%)">✅ Build & Test</span>
+<a id="-build--test"></a>
+## <span style="color:hsl(16,80%,58%)">✅ <a name="h-00-build-test"><img src="images/icons/heading/README/00-build-test.svg" height="36" align="middle" alt="Build &amp; Test"></a></span>
 
 Prerequisites: JDK 27, Docker, and the parent POM chain installed once, because
 `com.org.llm:super-pom` and `learning-bom` are not on Maven Central:
@@ -571,7 +584,8 @@ CI (`.github/workflows/ci.yml`) runs the same build on every push.
 
 </ul>
 
-## <span style="color:hsl(154,80%,58%)">🧰 Technology Deep Dive</span>
+<a id="-technology-deep-dive"></a>
+## <span style="color:hsl(154,80%,58%)">🧰 <a name="h-00-technology-deep-dive"><img src="images/icons/heading/README/00-technology-deep-dive.svg" height="36" align="middle" alt="Technology Deep Dive"></a></span>
 
 This section explains every significant library, framework, database, and infrastructure component used in this
 project — what it is and exactly how it is wired up here.
