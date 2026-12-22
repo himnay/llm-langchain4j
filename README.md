@@ -20,7 +20,7 @@
 13. 🧰 [Technology Deep Dive](#-technology-deep-dive)
 
 A Maven **multi-module** reactor ported from a sibling project (`llm-chat`) that used Spring AI
-end-to-end. Every Spring AI integration has been replaced with **LangChain4j 1.20.1** — the goal
+end-to-end. Every Spring AI integration has been replaced with **LangChain4j 1.23.0** — the goal
 of this repo is to learn LangChain4j's real capabilities by rebuilding a working backend on top of
 it, not to ship a product. Four independently runnable modules:
 
@@ -592,7 +592,7 @@ project — what it is and exactly how it is wired up here.
 
 ---
 
-### <span style="color:hsl(291,80%,58%)">Spring Boot 4.1.1</span>
+### <span style="color:hsl(291,80%,58%)">Spring Boot 4.1.2</span>
 
 **What it is.**
 
@@ -625,7 +625,7 @@ project — what it is and exactly how it is wired up here.
 
 ---
 
-### <span style="color:hsl(69,80%,50%)">LangChain4j 1.20.1</span>
+### <span style="color:hsl(69,80%,50%)">LangChain4j 1.23.0</span>
 
 <p align="center">
   <img src="image/langchain4j-components.png" alt="LangChain4j building blocks: chains and AI services on top of basics (language models, prompt templates, output parsers, memory) and RAG (document loaders, splitters, embedding models, embedding stores)" width="520"/>
