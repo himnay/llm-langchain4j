@@ -1,0 +1,69 @@
+flowchart TB
+    Client(["Client / curl / static demo HTML"])
+
+    subgraph ChatAgent["llm-chat-agent : 8082"]
+        direction TB
+        CA_Ctrl["Controllers<br/>Chat · Recipe · Files · Text-to-SQL · RAG query-transform"]
+        CA_Svc["Services<br/>ChatService · TravelGuideService · TextToSqlService"]
+        CA_Backend["Backend strategy<br/>Local*Backend / Gateway*Backend"]
+        CA_AiServices["AiServices proxies<br/>ChatAssistant · TravelPlanAssistant · FaithfulnessJudge"]
+        CA_Rag["RAG pipeline<br/>QueryTransformer → ContentRetriever → Aggregator → Injector"]
+        CA_Mem["JdbcChatMemoryStore"]
+        CA_Ctrl -->|"2"| CA_Svc -->|"3"| CA_Backend -->|"4"| CA_AiServices
+        CA_AiServices -->|"7"| CA_Rag
+        CA_AiServices -->|"5"| CA_Mem
+    end
+
+    subgraph Audio["llm-audio : 8083"]
+        direction TB
+        Au_Ctrl["AudioController · VoiceChatController"]
+        Au_Svc["AudioService · VoiceChatService"]
+        Au_Client["ChatAgentClient (WebClient)"]
+        Au_Ctrl -->|"2"| Au_Svc -->|"4"| Au_Client
+    end
+
+    subgraph Image["llm-image : 8084"]
+        direction TB
+        Im_Ctrl["ImageRestController"]
+        Im_Svc["ImageCaptionService"]
+        Im_Backend["ImageBackend strategy<br/>Local*/Gateway*"]
+        Im_Ctrl -->|"2"| Im_Svc
+        Im_Ctrl -->|"2"| Im_Backend
+    end
+
+    subgraph Playground["llm-playground : 8085 (no DB, no auth)"]
+        direction TB
+        Pg_Ctrl["PlaygroundController"]
+        Pg_Ai["ClassifierAssistant · ExtractionAssistant ·<br/>SummarizerAssistant · ModerationService"]
+        Pg_Ctrl -->|"2"| Pg_Ai
+    end
+
+    Gateway[["llm-gateway : 8080<br/>(sibling repo, plain WebClient, no LangChain4j)"]]
+    OpenAI[("OpenAI API<br/>chat · embeddings · moderation · Whisper · Dall-E · TTS")]
+    Postgres[("PostgreSQL 18<br/>spring_ai / spring_ai_audio / spring_ai_image")]
+    Redis[("Redis<br/>RedisEmbeddingStore (RAG vectors)")]
+    Obs[["Prometheus · Grafana · Tempo · Loki"]]
+
+    Client -->|"1"| CA_Ctrl
+    Client -->|"1"| Au_Ctrl
+    Client -->|"1"| Im_Ctrl
+    Client -->|"1"| Pg_Ctrl
+
+    Au_Client -->|"5. HTTP POST /api/v1/chat"| CA_Ctrl
+
+    CA_Backend -->|"4. app.gateway.enabled=true"| Gateway
+    Im_Backend -->|"3. app.gateway.enabled=true"| Gateway
+    CA_AiServices -->|"9. app.gateway.enabled=false<br/>(direct)"| OpenAI
+    Im_Backend -->|"3. direct Dall-E"| OpenAI
+    Au_Svc -->|"3. Whisper + TTS"| OpenAI
+    Pg_Ai -->|"3. chat/moderation"| OpenAI
+    Gateway -->|"5"| OpenAI
+
+    CA_Mem -->|"6"| Postgres
+    CA_Rag -->|"8"| Redis
+    Im_Svc -->|"3"| Postgres
+    Au_Svc --> Postgres
+
+    ChatAgent -.->|"metrics/traces/logs"| Obs
+    Audio -.->|"metrics/traces/logs"| Obs
+    Image -.->|"metrics/traces/logs"| Obs

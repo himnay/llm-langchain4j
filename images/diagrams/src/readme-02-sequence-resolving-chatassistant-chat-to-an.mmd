@@ -1,0 +1,62 @@
+%%{init:{'sequence':{'wrap':true,'width':188,'actorMargin':14}}}%%
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant Ctrl as ChatController
+    participant Svc as ChatService
+    participant BE as LocalChatBackend
+    participant Proxy as ChatAssistant (AiServices dynamic proxy)
+    participant Guard as BlockedPhraseGuardrail (InputGuardrail)
+    participant Mem as ChatMemoryProvider / JdbcChatMemoryStore (Postgres)
+    participant RAG as RetrievalAugmentor (Transform-Retrieve-Aggregate-Inject)
+    participant Redis as RedisEmbeddingStore
+    participant LLM as OpenAiChatModel (OpenAI Chat Completions)
+    participant Tool as WeatherTools / ContactsTool (Tool methods)
+    participant Mod as OpenAiModerationModel (Moderate)
+
+    C->>Ctrl: POST /api/v1/chat {conversationId, message, documentSource}
+    Ctrl->>Svc: chat(conversationId, message, documentSource)
+    Svc->>BE: chat(systemPrompt, conversationId, message, documentSource)
+    BE->>BE: ragFilterContext.set(MetadataFilterBuilder on fileName)
+    BE->>Proxy: chat(conversationId, systemPrompt, message)
+
+    Note over Proxy: Everything below runs inside the proxy method AiServices generated from the interface + AIConfig wiring
+
+    Proxy->>Guard: validate(userMessage)
+    alt pattern matched
+        Guard-->>Proxy: failure(blockMessage)
+        Proxy-->>BE: throws / short-circuits — model never called
+    else clean input
+        Guard-->>Proxy: success()
+        Proxy->>Mem: getMessages(conversationId)
+        Mem-->>Proxy: prior MessageWindowChatMemory (≤ 50 msgs)
+        Proxy->>RAG: augment(userMessage, chatMemory)
+        RAG->>RAG: CompressThenExpandQueryTransformer(query, history)
+        RAG->>Redis: similaritySearch(embedding, dynamicFilter)
+        Redis-->>RAG: top-5 TextSegments + metadata
+        RAG->>RAG: DefaultContentAggregator → DefaultContentInjector
+        RAG-->>Proxy: augmented UserMessage (context injected)
+        Proxy->>LLM: chat(systemMessage + history + augmented message, toolSpecs)
+        opt model requests a tool call
+            LLM-->>Proxy: ToolExecutionRequest(getWeather, {city, date})
+            Proxy->>Tool: getWeather(city, date)
+            Tool-->>Proxy: WeatherResult
+            Proxy->>LLM: chat(... + ToolExecutionResultMessage)
+        end
+        LLM-->>Proxy: AiMessage(answer text)
+        Proxy->>Mod: moderate(answer text)
+        alt flagged
+            Mod-->>Proxy: Moderation(flagged=true)
+            Proxy-->>BE: throws ModerationException
+        else clean output
+            Mod-->>Proxy: Moderation(flagged=false)
+            Proxy->>Mem: updateMessages(conversationId, newMessages)
+            Mem-->>Proxy: persisted
+            Proxy-->>BE: String answer
+        end
+    end
+    BE->>BE: read RetrievedContentContext → build List<Citation>
+    BE->>BE: ragFilterContext.clear()
+    BE-->>Svc: ChatAnswer(answer, citations, faithful)
+    Svc-->>Ctrl: ChatAnswer
+    Ctrl-->>C: 200 OK JSON
