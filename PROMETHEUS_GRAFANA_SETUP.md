@@ -26,6 +26,11 @@ export STABILITYAI_API_KEY=sk-...     # only needed for image generation
 <a id="3-endpoints"></a>
 ## <span style="color:hsl(99,80%,58%)">3. <a name="h-03-endpoints"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/03-endpoints.svg" height="36" align="middle" alt="Endpoints"></a></span>
 
+<img src="images/tables/PROMETHEUS_GRAFANA_SETUP/endpoints.webp" width="700" alt="Table: Endpoints (App health, Prometheus scrape, Prometheus UI, Grafana, Tempo (traces), Loki (logs))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Endpoints -->
 | What              | URL                                          |
 |-------------------|----------------------------------------------|
 | App health        | http://localhost:8082/ai/actuator/health     |
@@ -34,6 +39,8 @@ export STABILITYAI_API_KEY=sk-...     # only needed for image generation
 | Grafana           | http://localhost:3000  (admin / admin)       |
 | Tempo (traces)    | queried via Grafana                          |
 | Loki (logs)       | queried via Grafana                          |
+
+</details>
 
 <a id="4-grafana"></a>
 ## <span style="color:hsl(236,80%,58%)">4. <a name="h-04-grafana"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/04-grafana.svg" height="36" align="middle" alt="Grafana"></a></span>

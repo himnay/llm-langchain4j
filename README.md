@@ -24,6 +24,11 @@ end-to-end. Every Spring AI integration has been replaced with **LangChain4j 1.2
 of this repo is to learn LangChain4j's real capabilities by rebuilding a working backend on top of
 it, not to ship a product. Four independently runnable modules:
 
+<img src="images/tables/README/table-of-contents.webp" width="700" alt="Table: Table of contents (llm-chat-agent, llm-audio, llm-image, llm-playground)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Table of contents -->
 | Module                               | Port | Responsibility                                                                                                                                               |
 |--------------------------------------|------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`llm-chat-agent`](./llm-chat-agent) | 8082 | Multi-turn chat with persistent memory, streaming, RAG, PDF/file reading, a guarded natural-language **text-to-SQL** endpoint, travel-guide and recipe demos |
@@ -31,12 +36,13 @@ it, not to ship a product. Four independently runnable modules:
 | [`llm-image`](./llm-image)           | 8084 | Image captioning (multimodal chat) and AI image generation (OpenAI Dall-E)                                                                                   |
 | [`llm-playground`](./llm-playground) | 8085 | LangChain4j capabilities the other modules don't exercise: enum classification, structured extraction, summarization, standalone moderation                  |
 
+</details>
+
 All four share this repo's root `pom.xml` (a reactor parent extending `super-pom`, whose
 `learning-bom` imports `dev.langchain4j:langchain4j-bom:1.20.1`), the Maven wrapper, and `docker-compose.yml` (Postgres,
 Redis, observability stack). Each module is its own Spring Boot app with its own
-`application.yml`, API-key auth (`llm-playground` excepted — it has no persistence), and database
-(`spring_ai`, `spring_ai_audio`, `spring_ai_image` — see `observability/init-db/`; names kept from
-the original Spring AI project for infra continuity, not a library reference).
+`application.yml`, API-key auth (`llm-playground` excepted — it has no persistence), and schema in
+the shared database (`public`, `llm_audio`, `llm_image`).
 
 > Sibling services: [`llm-gateway`](https://github.com/himnay/llm-gateway) (multi-provider routing + guardrails) and
 > [`llm-rag-pipeline`](https://github.com/himnay/llm-rag/tree/main/llm-rag-pipeline) (ingestion + retrieval). This repo follows the same
@@ -63,6 +69,11 @@ selected by `app.gateway.enabled` at startup — never per-request.
 
 LangChain4j's `AiServices` turns a plain Java interface into a fully wired LLM client at construction time. The annotations below are the primary contract between the interface declaration and the framework:
 
+<img src="images/tables/README/architecture-aiservices-proxy-pattern.webp" width="860" alt="Table: Architecture — AiServices Proxy Pattern (@SystemMessage, @UserMessage, @MemoryId, @V, @Moderate)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Architecture — AiServices Proxy Pattern -->
 | Annotation       | Package                   | Purpose                                                                                                                                                                                                                              |
 |------------------|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `@SystemMessage` | `dev.langchain4j.service` | Declares the static system prompt for a service method; supports `{{variable}}` Mustache placeholders resolved from method parameters annotated `@V`                                                                                 |
@@ -70,6 +81,8 @@ LangChain4j's `AiServices` turns a plain Java interface into a fully wired LLM c
 | `@MemoryId`      | `dev.langchain4j.service` | Tags a String parameter as the conversation-scoping key; `AiServices` routes it into the `ChatMemoryProvider` to fetch and save the correct `MessageWindowChatMemory` for that conversation — no per-request state lives in any bean |
 | `@V`             | `dev.langchain4j.service` | Binds a method parameter value to a named placeholder in `@SystemMessage` or `@UserMessage` templates                                                                                                                                |
 | `@Moderate`      | `dev.langchain4j.service` | Enables automatic output moderation via the configured `ModerationModel`; fires after every model response before the method returns                                                                                                 |
+
+</details>
 
 The `AiServices` proxy is built once per service in `AIConfig` and is a true singleton. Per-call variability (the acting user's dynamic system prompt, per-request document-source filters) is passed through method parameters (`@V("systemPrompt")`) or threaded via `ThreadLocal` beans (`RagFilterContext`) rather than rebuilding the proxy on each call.
 
@@ -213,7 +226,7 @@ path **`/ai`** on its own port (e.g. http://localhost:8082/ai).
   request must include `X-API-Key` (`llm-playground` has no auth/persistence layer at all)
 - Excluded from auth: actuator endpoints, the demo static HTML pages, and `/error`
 - Keys are stored as SHA-256 hashes in each module's own `api_keys` PostgreSQL table (separate
-  databases — `spring_ai`, `spring_ai_audio`, `spring_ai_image` — so a key minted for one module
+  schemas — `public`, `llm_audio`, `llm_image` — so a key minted for one module
   doesn't work on another) — raw values are never persisted
 - Flyway seeds a **development key** per module, ready to use immediately:
 
@@ -235,7 +248,7 @@ Mint a real key (against the relevant module's database):
 ```bash
 raw=$(openssl rand -hex 32)
 hash=$(printf "%s" "$raw" | shasum -a 256 | cut -d' ' -f1)
-psql -h localhost -U postgres -d spring_ai \
+psql -h localhost -U admin -d postgres \
   -c "INSERT INTO api_keys (key_hash, label) VALUES ('$hash', 'my-client');"
 echo "X-API-Key: $raw"
 ```
@@ -271,6 +284,11 @@ crashing the application.
 
 Attack categories covered:
 
+<img src="images/tables/README/attack-categories-covered.webp" width="700" alt="Table: Attack categories covered (Instruction override, Roleplay / persona hijack, System prompt exfiltration, Structural delimiter injection, Jailbreak keywords)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Attack categories covered -->
 | Category                       | Example trigger                                            |
 |--------------------------------|------------------------------------------------------------|
 | Instruction override           | "ignore all previous instructions"                         |
@@ -278,6 +296,8 @@ Attack categories covered:
 | System prompt exfiltration     | "reveal your system prompt", "what are your instructions?" |
 | Structural delimiter injection | `[SYSTEM]`, `<system>`, ` ``` system`                      |
 | Jailbreak keywords             | "jailbreak", "developer mode", "DAN mode"                  |
+
+</details>
 
 **How to add new attack patterns**
 
@@ -321,12 +341,19 @@ added here specifically to exercise LangChain4j's built-in capability.
 
 </ul>
 
+<img src="images/tables/README/routing-through-llm-gateway.webp" width="700" alt="Table: Routing through llm-gateway (llm-chat-agent /chat, llm-chat-agent /chat/stream, llm-chat-agent /chat/travel-guide, llm-image /images/generate)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Routing through llm-gateway -->
 | Flow                                  | Gateway call                                   |
 |---------------------------------------|------------------------------------------------|
 | `llm-chat-agent` `/chat`              | `POST /llm/chat` (session = `conversationId`)  |
 | `llm-chat-agent` `/chat/stream`       | `POST /llm/{provider}/stream` (SSE)            |
 | `llm-chat-agent` `/chat/travel-guide` | `POST /llm/query` (strict-JSON → `TravelPlan`) |
 | `llm-image` `/images/generate`        | `POST /llm/image` (OpenAI DALL·E)              |
+
+</details>
 
 <ul>
 
@@ -342,6 +369,11 @@ added here specifically to exercise LangChain4j's built-in capability.
 
 ### <span style="color:hsl(134,80%,58%)">`llm-chat-agent` (port 8082, under `/ai`)</span>
 
+<img src="images/tables/README/llm-chat-agent-port-8082-under-ai.webp" width="700" alt="Table: Llm-chat-agent (port 8082, under /ai) (POST, POST, GET, GET, POST, GET, POST, POST)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Llm-chat-agent (port 8082, under /ai) -->
 | Method | Path                          | Description                                                                                            |
 |--------|-------------------------------|--------------------------------------------------------------------------------------------------------|
 | POST   | `/api/v1/chat`                | Multi-turn chat (memory via `conversationId`)                                                          |
@@ -353,8 +385,15 @@ added here specifically to exercise LangChain4j's built-in capability.
 | POST   | `/api/v1/text-to-sql`         | NL → guarded read-only SQL + results                                                                   |
 | POST   | `/api/v1/rag/query-transform` | Run a query through a single pre-retrieval transformer (rewrite/translate/compress/multi-query-expand) |
 
+</details>
+
 ### <span style="color:hsl(271,80%,58%)">`llm-audio` (port 8083, under `/ai`)</span>
 
+<img src="images/tables/README/llm-audio-port-8083-under-ai.webp" width="700" alt="Table: Llm-audio (port 8083, under /ai) (POST, POST, POST, POST, POST)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Llm-audio (port 8083, under /ai) -->
 | Method | Path                       | Description                                                  |
 |--------|----------------------------|--------------------------------------------------------------|
 | POST   | `/api/v1/chat/audio`       | Chat with audio input (calls `llm-chat-agent` for the reply) |
@@ -363,21 +402,37 @@ added here specifically to exercise LangChain4j's built-in capability.
 | POST   | `/api/v1/audio/to-speech`  | Text-to-speech                                               |
 | POST   | `/api/v1/audio/upload`     | Upload + process an audio file                               |
 
+</details>
+
 ### <span style="color:hsl(49,80%,50%)">`llm-image` (port 8084, under `/ai`)</span>
 
+<img src="images/tables/README/llm-image-port-8084-under-ai.webp" width="700" alt="Table: Llm-image (port 8084, under /ai) (POST, GET)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Llm-image (port 8084, under /ai) -->
 | Method | Path                      | Description                                 |
 |--------|---------------------------|---------------------------------------------|
 | POST   | `/api/v1/images/caption`  | Caption an image                            |
 | GET    | `/api/v1/images/generate` | Generate an image (gateway or local Dall-E) |
 
+</details>
+
 ### <span style="color:hsl(186,80%,58%)">`llm-playground` (port 8085, under `/ai`)</span>
 
+<img src="images/tables/README/llm-playground-port-8085-under-ai.webp" width="700" alt="Table: Llm-playground (port 8085, under /ai) (POST, POST, POST, POST)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Llm-playground (port 8085, under /ai) -->
 | Method | Path                           | Description                                    |
 |--------|--------------------------------|------------------------------------------------|
 | POST   | `/api/v1/playground/classify`  | Sentiment classification → `enum` output       |
 | POST   | `/api/v1/playground/extract`   | Structured extraction → nested record output   |
 | POST   | `/api/v1/playground/summarize` | Plain-text summarization, parameterized length |
 | POST   | `/api/v1/playground/moderate`  | Standalone moderation check (no chat involved) |
+
+</details>
 
 <a id="-observability"></a>
 ## <span style="color:hsl(324,80%,58%)">📊 <a name="h-00-observability"><img src="images/icons/heading/README/00-observability.svg" height="36" align="middle" alt="Observability"></a></span>
@@ -389,12 +444,19 @@ http://localhost:3000 (admin/admin) with the auto-provisioned **LLM Chat** dashb
 
 ### <span style="color:hsl(101,80%,58%)">Actuator endpoints</span>
 
+<img src="images/tables/README/actuator-endpoints.webp" width="700" alt="Table: Actuator endpoints (/ai/actuator/health, /ai/actuator/info, /ai/actuator/metrics, /ai/actuator/prometheus)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Actuator endpoints -->
 | Endpoint                  | Description                                                                        |
 |---------------------------|------------------------------------------------------------------------------------|
 | `/ai/actuator/health`     | Full component health (DB, Redis, liveness/readiness probes)                       |
 | `/ai/actuator/info`       | Build info (version, time), git info (branch, commit, dirty flag), Java/OS details |
 | `/ai/actuator/metrics`    | Micrometer metrics                                                                 |
 | `/ai/actuator/prometheus` | Prometheus scrape target                                                           |
+
+</details>
 
 <ul>
 
@@ -646,12 +708,19 @@ these two plus the `QueryTransformer` interface and a no-op default). `POST
 /api/v1/rag/query-transform` exposes four techniques — the two real ones, plus two hand-written
 replacements for capabilities LangChain4j doesn't have:
 
+<img src="images/tables/README/langchain4j-1-23-0.webp" width="700" alt="Table: LangChain4j 1.23.0 (REWRITE, TRANSLATE, COMPRESS, MULTI_QUERY_EXPAND)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: LangChain4j 1.23.0 -->
 | Technique            | Backing implementation                                                                | What it does                                                                          |
 |----------------------|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | `REWRITE`            | Custom prompt against the deterministic RAG `ChatModel` (no LangChain4j class exists) | Rewrites a messy/conversational query into a clean, standalone search query           |
 | `TRANSLATE`          | Custom prompt against the deterministic RAG `ChatModel` (no LangChain4j class exists) | Translates the query into the language of the indexed documents (defaults to English) |
 | `COMPRESS`           | `CompressingQueryTransformer`                                                         | Folds conversation history + the current query into one standalone query              |
 | `MULTI_QUERY_EXPAND` | `ExpandingQueryTransformer`                                                           | Generates several paraphrased variants of the query to improve recall                 |
+
+</details>
 
 ```json
 POST /api/v1/rag/query-transform
@@ -729,6 +798,11 @@ Built by inspecting the actual `dev.langchain4j` jars (`javap`, `unzip -l`) and 
 GitHub source (written against 1.16.3; the build has since moved to 1.20.1, so re-check any version-sensitive row), not secondhand blog posts — several
 capabilities below don't show up clearly in the online docs.
 
+<img src="images/tables/README/langchain4j-vs-spring-ai-2-0-feature-comparison.webp" width="781" alt="Table: LangChain4j vs Spring AI 2.0 — Feature Comparison (Chat model abstraction, Streaming, Conversation memory, Guardrails / safety, Moderation, RAG: retrieval, RAG: query transformation, RAG: orchestration, RAG: …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: LangChain4j vs Spring AI 2.0 — Feature Comparison -->
 | Capability                   | Spring AI 2.0                                                                                                                                        | LangChain4j 1.20.1                                                                                                                                                                                                           | Notes                                                                                                                                                                                    |
 |------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Chat model abstraction       | `ChatModel` + `ChatClient` (fluent builder, per-call advisors/tools)                                                                                 | `ChatModel` (sync) + `StreamingChatModel`; `AiServices` (declarative proxy, fixed at build time)                                                                                                                             | Two different mental models: Spring AI lets you reconfigure per call; LangChain4j fixes an interface's behavior once and passes per-call concerns as method parameters                   |
@@ -750,6 +824,8 @@ capabilities below don't show up clearly in the online docs.
 | Audio synthesis (TTS)        | `OpenAiAudioSpeechModel`                                                                                                                             | **None** — zero speech-synthesis classes in any LangChain4j artifact                                                                                                                                                         | This repo calls the official OpenAI Java SDK directly for TTS, bypassing both frameworks                                                                                                 |
 | Document loading/splitting   | `DocumentReader` (PDF/Markdown/Tika starters)                                                                                                        | `DocumentParser` (PDFBox, Tika, Apache POI, etc. — separate artifacts) + `DocumentSplitter`/`DocumentSplitters` + `EmbeddingStoreIngestor`                                                                                   | Comparable shape; this repo only pulls in the PDFBox parser since both source documents are PDFs                                                                                         |
 | Spring Boot integration      | Native — auto-configuration, `application.yml` properties, starters for every provider                                                               | None used here — every model/client is a plain `@Bean` method; a `langchain4j-spring-boot-starter` family exists but wasn't adopted (see code for why)                                                                       | Spring AI's biggest practical advantage for Spring users is auto-configuration; LangChain4j requires explicit bean wiring                                                                |
+
+</details>
 
 **Three confirmed gaps, and how this repo works around each:**
 
@@ -776,18 +852,22 @@ capabilities below don't show up clearly in the online docs.
 **How it's used here.** A single Postgres instance (from the root `docker-compose.yml`) hosts one
 database per module, each with its own Flyway history table so migrations never collide:
 
-| Database          | Module           | Tables                                                                                                                                                                                                                                                    |
-|-------------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `spring_ai`       | `llm-chat-agent` | `chat_memory` (LangChain4j `ChatMemoryStore` rows, V6), `ingested_documents` (document-ingestion tracking, V7), `contacts` (weather/contacts tool seed data), `text2sql_customers / products / orders / order_items` (demo e-commerce schema), `api_keys` |
-| `spring_ai_audio` | `llm-audio`      | `api_keys`                                                                                                                                                                                                                                                |
-| `spring_ai_image` | `llm-image`      | `api_keys`                                                                                                                                                                                                                                                |
+<img src="images/tables/README/postgresql-18.webp" width="700" alt="Table: PostgreSQL 18 (public, llm_audio, llm_image)">
 
-The `spring_ai_audio` and `spring_ai_image` databases are created on first container start by
-`observability/init-db/01-create-module-databases.sql` (mounted into
-`/docker-entrypoint-initdb.d`) — drop the `postgres_data` volume to re-run it against a fresh
-instance. Each module's `api_keys` table is independent, so a key minted for one module doesn't
-authenticate against another. Database/table names kept their original `spring_ai*` naming from
-the source project — renaming infrastructure identifiers was out of scope for this migration.
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: PostgreSQL 18 -->
+| Schema            | Module           | Tables                                                                                                                                                                                                                                                    |
+|-------------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `public`          | `llm-chat-agent` | `chat_memory` (LangChain4j `ChatMemoryStore` rows, V6), `ingested_documents` (document-ingestion tracking, V7), `contacts` (weather/contacts tool seed data), `text2sql_customers / products / orders / order_items` (demo e-commerce schema), `api_keys` |
+| `llm_audio`       | `llm-audio`      | `api_keys`                                                                                                                                                                                                                                                |
+| `llm_image`       | `llm-image`      | `api_keys`                                                                                                                                                                                                                                                |
+
+</details>
+
+All modules share the database `postgres` (`admin` / `admin`). Flyway creates the `llm_audio` and
+`llm_image` schemas when those modules first start. Each module's `api_keys` table is independent, so a key minted for one module doesn't
+authenticate against another.
 
 <ul>
 
