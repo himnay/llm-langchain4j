@@ -9,7 +9,7 @@ import java.util.TimeZone;
 class LLMImageApplication {
 
     /** Application entry point. */
-    public static void main(String[] args) {
+    static void main(String[] args) {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(LLMImageApplication.class, args);
     }
