@@ -42,7 +42,7 @@ All four share this repo's root `pom.xml` (a reactor parent extending `super-pom
 `learning-bom` imports `dev.langchain4j:langchain4j-bom:1.20.1`), the Maven wrapper, and `docker-compose.yml` (Postgres,
 Redis, observability stack). Each module is its own Spring Boot app with its own
 `application.yml`, API-key auth (`llm-playground` excepted — it has no persistence), and schema in
-the shared database (`public`, `llm_audio`, `llm_image`).
+the shared database (`public`, `langchain4j_audio`, `langchain4j_image`).
 
 > Sibling services: [`llm-gateway`](https://github.com/himnay/llm-gateway) (multi-provider routing + guardrails) and
 > [`llm-rag-pipeline`](https://github.com/himnay/llm-rag/tree/main/llm-rag-pipeline) (ingestion + retrieval). This repo follows the same
@@ -192,7 +192,8 @@ across modules but they never share a classpath at runtime.
 ### <span style="color:hsl(336,80%,58%)">1. Start infrastructure</span>
 
 ```bash
-docker compose up -d        # Postgres, Redis, RedisInsight + Prometheus/Grafana/Tempo/Loki
+docker compose -f docker-compose.postgres.yml up -d --wait
+docker compose up -d        # Redis, RedisInsight + Prometheus/Grafana/Tempo/Loki
 ```
 
 ### <span style="color:hsl(114,80%,58%)">2. Configure secrets</span>
@@ -226,7 +227,7 @@ path **`/ai`** on its own port (e.g. http://localhost:8082/ai).
   request must include `X-API-Key` (`llm-playground` has no auth/persistence layer at all)
 - Excluded from auth: actuator endpoints, the demo static HTML pages, and `/error`
 - Keys are stored as SHA-256 hashes in each module's own `api_keys` PostgreSQL table (separate
-  schemas — `public`, `llm_audio`, `llm_image` — so a key minted for one module
+  schemas — `public`, `langchain4j_audio`, `langchain4j_image` — so a key minted for one module
   doesn't work on another) — raw values are never persisted
 - Flyway seeds a **development key** per module, ready to use immediately:
 
@@ -849,24 +850,24 @@ capabilities below don't show up clearly in the online docs.
 
 </ul>
 
-**How it's used here.** A single Postgres instance (from the root `docker-compose.yml`) hosts one
-database per module, each with its own Flyway history table so migrations never collide:
+**How it's used here.** A single Postgres instance (from the root `docker-compose.postgres.yml`, shared by all my projects) hosts one
+schema per module, each with its own Flyway history table so migrations never collide:
 
-<img src="images/tables/README/postgresql-18.webp" width="700" alt="Table: PostgreSQL 18 (public, llm_audio, llm_image)">
+<img src="images/tables/README/postgresql-18.webp" width="700" alt="Table: PostgreSQL 18 (langchain4j_chat, langchain4j_audio, langchain4j_image)">
 
 <details><summary>Table as text (to search, copy and use the links)</summary>
 
 <!-- title: PostgreSQL 18 -->
 | Schema            | Module           | Tables                                                                                                                                                                                                                                                    |
 |-------------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `public`          | `llm-chat-agent` | `chat_memory` (LangChain4j `ChatMemoryStore` rows, V6), `ingested_documents` (document-ingestion tracking, V7), `contacts` (weather/contacts tool seed data), `text2sql_customers / products / orders / order_items` (demo e-commerce schema), `api_keys` |
-| `llm_audio`       | `llm-audio`      | `api_keys`                                                                                                                                                                                                                                                |
-| `llm_image`       | `llm-image`      | `api_keys`                                                                                                                                                                                                                                                |
+| `langchain4j_chat`          | `llm-chat-agent` | `chat_memory` (LangChain4j `ChatMemoryStore` rows, V6), `ingested_documents` (document-ingestion tracking, V7), `contacts` (weather/contacts tool seed data), `text2sql_customers / products / orders / order_items` (demo e-commerce schema), `api_keys` |
+| `langchain4j_audio`       | `llm-audio`      | `api_keys`                                                                                                                                                                                                                                                |
+| `langchain4j_image`       | `llm-image`      | `api_keys`                                                                                                                                                                                                                                                |
 
 </details>
 
-All modules share the database `postgres` (`admin` / `admin`). Flyway creates the `llm_audio` and
-`llm_image` schemas when those modules first start. Each module's `api_keys` table is independent, so a key minted for one module doesn't
+All modules share the database `postgres` (`admin` / `admin`). Flyway creates the `langchain4j_audio` and
+`langchain4j_image` schemas when those modules first start. Each module's `api_keys` table is independent, so a key minted for one module doesn't
 authenticate against another.
 
 <ul>
@@ -1318,9 +1319,9 @@ authenticate against another.
 
 <ul>
 
-- `docker-compose.yml` defines seven services: `postgres` (port 5432), `redis` (port 6379), `redisinsight` (port 5540),
+- `docker-compose.yml` defines six services: `redis` (port 6379), `redisinsight` (port 5540),
   `tempo` (ports 3200/4317/4318), `loki` (port 3100), `prometheus` (port 9090), and `grafana` (port 3000)
-- All services have health checks so `docker compose up -d` waits for each service to be genuinely ready before marking
+- Most services have health checks, so `docker compose up -d` waits for each service to be genuinely ready before marking
   it as started
 - Named volumes (`postgres_data`, `redis_data`, etc.) provide persistence of data across container restarts
 - The application itself does **not** run in Compose — it starts separately on the host via `./mvnw spring-boot:run` and

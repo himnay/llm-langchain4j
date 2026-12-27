@@ -123,7 +123,7 @@ public class TextToSqlService {
         String sql = """
                 SELECT table_name, column_name, data_type
                 FROM information_schema.columns
-                WHERE table_schema = 'public'
+                WHERE table_schema = current_schema()
                   AND table_name IN ('text2sql_customers', 'text2sql_products', 'text2sql_orders', 'text2sql_order_items')
                 ORDER BY table_name, ordinal_position
                 """;
