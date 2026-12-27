@@ -1,7 +1,7 @@
 -- API keys for authenticating REST clients (X-API-Key header).
 -- Raw keys are NEVER stored — only their SHA-256 hex digest (see ApiKeyService).
 -- pgcrypto provides digest() so the dev key below can be hashed inline.
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pgcrypto SCHEMA public; -- one copy, found from every module's schema
 
 CREATE TABLE IF NOT EXISTS api_keys (
     id          BIGSERIAL   PRIMARY KEY,
