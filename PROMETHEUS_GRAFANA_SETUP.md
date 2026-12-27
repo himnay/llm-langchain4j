@@ -7,11 +7,10 @@ This service ships a full observability stack mirroring `llm-gateway` / `llm-rag
 ## <span style="color:hsl(184,80%,58%)">1. <a name="h-01-start-the-stack"><img src="images/icons/heading/PROMETHEUS_GRAFANA_SETUP/01-start-the-stack.svg" height="36" align="middle" alt="Start the stack"></a></span>
 
 ```bash
-docker compose -f docker-compose.postgres.yml up -d --wait
 docker compose up -d
 ```
 
-This starts Postgres, Redis, RedisInsight, Prometheus, Grafana, Tempo and Loki.
+PostgreSQL runs on the machine itself. This starts Redis, RedisInsight, Prometheus, Grafana, Tempo and Loki.
 The chat application itself runs on the **host** (port `8082`, context path `/ai`), so Prometheus
 scrapes it at `host.docker.internal:8082/ai/actuator/prometheus` (see `observability/prometheus.yml`).
 

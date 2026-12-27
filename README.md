@@ -39,8 +39,8 @@ it, not to ship a product. Four independently runnable modules:
 </details>
 
 All four share this repo's root `pom.xml` (a reactor parent extending `super-pom`, whose
-`learning-bom` imports `dev.langchain4j:langchain4j-bom:1.20.1`), the Maven wrapper, and `docker-compose.yml` (Postgres,
-Redis, observability stack). Each module is its own Spring Boot app with its own
+`learning-bom` imports `dev.langchain4j:langchain4j-bom:1.20.1`), the Maven wrapper, and `docker-compose.yml`
+(Redis, observability stack). Each module is its own Spring Boot app with its own
 `application.yml`, API-key auth (`llm-playground` excepted — it has no persistence), and schema in
 the shared database (`public`, `langchain4j_audio`, `langchain4j_image`).
 
@@ -191,8 +191,9 @@ across modules but they never share a classpath at runtime.
 
 ### <span style="color:hsl(336,80%,58%)">1. Start infrastructure</span>
 
+The database is the PostgreSQL 19 installed on the machine itself: `localhost:5432`, database `postgres`, user and password `admin`. All my projects share it, each with its own schema. On a new machine, [install PostgreSQL](https://www.postgresql.org/download/) together with the extension `vector` (on Ubuntu the package `postgresql-19-pgvector`) and create the user with `sudo -u postgres psql -c "create role admin superuser login password 'admin'"`.
+
 ```bash
-docker compose -f docker-compose.postgres.yml up -d --wait
 docker compose up -d        # Redis, RedisInsight + Prometheus/Grafana/Tempo/Loki
 ```
 
@@ -839,25 +840,24 @@ capabilities below don't show up clearly in the online docs.
 
 ---
 
-### <span style="color:hsl(121,80%,58%)">PostgreSQL 18</span>
+### <span style="color:hsl(121,80%,58%)">PostgreSQL 19</span>
 
 **What it is.**
 
 <ul>
 
-- PostgreSQL is an open-source relational database; version 18 stores data in a versioned sub-directory inside the data
-  volume, which is why the Docker volume mounts the parent path `/var/lib/postgresql`
+- PostgreSQL is an open-source relational database; here it is installed on the machine itself, without Docker
 
 </ul>
 
-**How it's used here.** A single Postgres instance (from the root `docker-compose.postgres.yml`, shared by all my projects) hosts one
+**How it's used here.** A single Postgres instance (installed on the machine, shared by all my projects) hosts one
 schema per module, each with its own Flyway history table so migrations never collide:
 
 <img src="images/tables/README/postgresql-18.webp" width="700" alt="Table: PostgreSQL 18 (langchain4j_chat, langchain4j_audio, langchain4j_image)">
 
 <details><summary>Table as text (to search, copy and use the links)</summary>
 
-<!-- title: PostgreSQL 18 -->
+<!-- title: PostgreSQL 19 -->
 | Schema            | Module           | Tables                                                                                                                                                                                                                                                    |
 |-------------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `langchain4j_chat`          | `llm-chat-agent` | `chat_memory` (LangChain4j `ChatMemoryStore` rows, V6), `ingested_documents` (document-ingestion tracking, V7), `contacts` (weather/contacts tool seed data), `text2sql_customers / products / orders / order_items` (demo e-commerce schema), `api_keys` |
@@ -1323,7 +1323,7 @@ authenticate against another.
   `tempo` (ports 3200/4317/4318), `loki` (port 3100), `prometheus` (port 9090), and `grafana` (port 3000)
 - Most services have health checks, so `docker compose up -d` waits for each service to be genuinely ready before marking
   it as started
-- Named volumes (`postgres_data`, `redis_data`, etc.) provide persistence of data across container restarts
+- Named volumes (`redis_data`, etc.) provide persistence of data across container restarts
 - The application itself does **not** run in Compose — it starts separately on the host via `./mvnw spring-boot:run` and
   reaches containers on `localhost`
 - `spring.docker.compose.enabled=false` prevents Spring Boot's built-in Compose integration from re-managing the
